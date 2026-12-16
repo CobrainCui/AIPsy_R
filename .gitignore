@@ -1,0 +1,7 @@
+tests/private-data/
+dist/
+.DS_Store
+Thumbs.db
+.Rhistory
+.RData
+.Rproj.user/
