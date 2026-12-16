@@ -110,8 +110,10 @@ dat$y_q <- cut(dat$y, breaks = quantile(dat$y, probs = c(0, 0.25, 0.5, 0.75, 1),
 # 6.1 由已有列计算
 dat$m <- (dat$x1 + dat$x2) / 2   # m：两次测量的平均数
 dat <- mutate(dat, m = (x1 + x2) / 2, d = x2 - x1)   # mutate 写法，可同时算多个；d：第二次减第一次的差值
-# 6.2 外部向量加入数据框
+# 6.2 外部向量加入数据框与重复向量构造
 dat$id2 <- 1:nrow(dat)   # id2：行号列，从 1 排到行数
+rep(c(1, 2, 3), times = 2)   # times：整串重复（1 2 3 1 2 3）
+rep(c(1, 2, 3), each = 2)    # each：每个元素各重复（1 1 2 2 3 3），常用来构造分组向量
 # 6.3 排名 rank：默认从小到大；同分默认取平均名次（ties.method = "average"）
 dat$rk1 <- rank(-dat$x, ties.method = "average")     # 从大到小排名，同分取平均名次；rk1：从大到小的排名列
 dat$rk2 <- rank(-dat$x, ties.method = "min")         # 同分取最小名次（1 2 2 4）；rk2：同分取最小名次的排名列

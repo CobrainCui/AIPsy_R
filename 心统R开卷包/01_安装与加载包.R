@@ -16,6 +16,7 @@
 install.packages(c("tidyverse", "DescTools", "psych", "effectsize", "pwr",
                    "rstatix", "emmeans", "afex", "pwrss", "Hmisc", "readxl", "haven",
                    "polycor", "car"))
+# 教材/练习里偶尔用到的自带数据包（按题目需要再装，用 data("数据集名", package = "包名") 载入）：lme4、carData、ISLR2
 
 
 # ---- 2 加载 ----
@@ -45,7 +46,7 @@ library(car)         # 15 号文件 Durbin-Watson 残差独立性检验用
 # rstatix     levene_test（莱文检验）
 # emmeans     emmeans  eff_size（事后检验、两两比较的效应量）
 # afex        aov_ez（重复测量方差分析）  nice  anova
-# pwrss       power.f.mixed.anova（重复测量方差分析的统计检验力）
+# pwrss       power.f.mixed.anova（重复测量检验力）  power.f.ancova（两因素方差分析检验力）
 # Hmisc       mean_cl_normal（画图时用，不用 library，装了就行）
 # readxl      read_excel        haven  read_sav
 # polycor     polyserial（二列相关）

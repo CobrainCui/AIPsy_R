@@ -11,7 +11,7 @@
 #   7 残差独立性检验（Durbin-Watson 检验）
 #   8 回归预测：点估计、平均值置信区间、个体值预测区间
 #   9 散点图加回归拟合直线
-#   10 统计检验力与样本量规划
+#   10 统计检验力、样本量规划与检验力曲线
 #   11 取出数值、报告顺序
 #   12 报告写法（填空模板）
 # 记号：dat=数据框  x=自变量（预测变量，连续数值）  y=因变量（结果变量，连续数值）  fit=回归模型对象  s=模型摘要对象  new_dat=待预测的新自变量数据框  x0=给定自变量取值
@@ -169,6 +169,7 @@ ggplot(pi_df, aes(x = x, y = y)) +
 
 
 # ---- 10 统计检验力与样本量规划 ----
+# 10.1 单次检验力与样本量规划
 # pwr.f2.test：u = 分子自由度（一元回归 = 1）
 #   v = 分母自由度（n - u - 1 = n - 2）
 #   f2 = Cohen's f² = R² / (1 - R²)
@@ -182,6 +183,21 @@ ceiling(pw_n$v + 1 + 1)                            # 总样本量 n = v + u + 1�
 # 已知样本量 n 求检验力：代入 v = n - 2（省略 power）
 n_obs <- nrow(dat)                                 # n_obs：现有有效样本量
 pwr.f2.test(u = 1, v = n_obs - 2, f2 = f2, sig.level = 0.05)
+
+# 10.2 检验力随样本量变化的曲线（注意 v = n - 2，标出达到 0.80 的最小样本量）
+n_seq <- 20:200                                    # n_seq：样本量取值范围（按题目改）
+power_val <- pwr.f2.test(u = 1, v = n_seq - 2, f2 = f2, sig.level = 0.05)$power   # power_val：各样本量对应的检验力
+power_dat <- data.frame(n = n_seq, power = power_val)   # power_dat：画检验力曲线用的数据框
+n_80 <- power_dat$n[power_dat$power >= 0.80][1]    # n_80：第一次达到 0.80 的样本量
+p_80 <- power_dat$power[power_dat$n == n_80]       # p_80：n_80 对应的检验力
+ggplot(power_dat, aes(x = n, y = power)) +
+  geom_line(linewidth = 1) +
+  geom_hline(yintercept = 0.80, linetype = "dashed") +   # 目标检验力参考线
+  annotate("point", x = n_80, y = p_80, size = 3.5) +
+  annotate("text", x = n_80, y = p_80 + 0.04, label = paste0("n = ", n_80)) +
+  scale_y_continuous(limits = c(0, 1), breaks = seq(0, 1, 0.1)) +
+  labs(x = "样本量", y = "统计检验力") +
+  theme_classic()
 
 
 # ---- 11 取出数值、报告顺序 ----

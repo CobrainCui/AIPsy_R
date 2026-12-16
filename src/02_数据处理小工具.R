@@ -12,7 +12,7 @@
 #   8 数据类型转换
 #   9 管道操作符
 #   10 结果怎么展开显示、怎么导出
-# 记号：dat=数据框  id=被试编号列  g=分组列  x=某个数值列  x1 x2 x3=宽格式里同一变量的三次测量  d1 d2 d3=另外的数据框  v=要一起处理的变量名向量  dat_a=按 g 筛选出的数据框  dat_r=改名用的副本  dat_long=转成长格式后的数据框  dat_wide=转回宽格式后的数据框  time=长格式里第几次测量这一列  y=长格式里的分数列  res=按 g 分组汇总出的结果表  新名字=改名后的列名
+# 记号：dat=数据框  id=被试编号列  g=分组列  x=某个数值列  x1 x2 x3=宽格式里同一变量的三次测量  d1 d2 d3=另外的数据框  v=要一起处理的变量名向量  dat_a=按 g 筛选出的数据框  dat_r=改名用的副本  rn=行名转成的列  dat_long=转成长格式后的数据框  dat_wide=转回宽格式后的数据框  time=长格式里第几次测量这一列  y=长格式里的分数列  res=按 g 分组汇总出的结果表  新名字=改名后的列名
 # ==============================================================
 
 
@@ -23,6 +23,7 @@ dat <- read.csv("文件名.csv", header = FALSE)          # 第一行不是变�
 dat <- read.csv("文件名.csv", fileEncoding = "GBK")    # 中文乱码时依次试 "GBK" "UTF-8" "UTF-8-BOM"
 dat <- read_excel("文件名.xlsx")                       # Excel 文件（readxl 包），指定工作表 sheet = 2
 dat <- read_sav("文件名.sav")                          # SPSS 文件（haven 包）
+data("iris", package = "datasets")                     # 载入 R 包自带数据集（如 lme4、carData、ISLR2 等，按题目写数据集名和包名）
 getwd()                                                # 查看工作目录
 setwd("D:/路径")                                       # 修改工作目录
 
@@ -121,7 +122,8 @@ dat_r <- dat                                     # dat_r：dat 的副本，只�
 names(dat_r)[names(dat_r) == "x"] <- "新名字"    # 改一个变量名；新名字：改后的列名，按题目要求写
 names(dat_r) <- c("a1", "a2", "a3", "a4", "a5", "a6")   # 全部改（个数要和列数一样）；a1 到 a6 是六个新列名
 colnames(dat)                                    # 查看列名（和 names 作用相同）
-rownames(dat) <- NULL                            # 行名恢复成 1 2 3 ...
+rownames(dat) <- NULL                            # 行名恢复成 1 2 3 ...（也可写 rownames(dat_r) <- 1:nrow(dat_r)）
+dat_r$rn <- rownames(dat_r)                      # 把行名转成普通列（行名里存了型号/名称时先转列再筛选）
 dat_r <- rename(dat, 新名字 = x)                 # rename 函数：新名 = 旧名
 
 

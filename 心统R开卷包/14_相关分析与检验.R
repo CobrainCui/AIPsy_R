@@ -11,7 +11,7 @@
 #   7 二列相关（人为二分变量 + 连续变量）
 #   8 Φ 相关（两个二分变量，2×2 列联表）
 #   9 相关矩阵（三个以上连续变量）
-#   10 统计检验力与样本量规划
+#   10 统计检验力、样本量规划与检验力曲线
 #   11 取出数值、报告顺序
 #   12 报告写法（填空模板）
 # 记号：dat=数据框  x y=连续变量（数值）  x1 x2 x3=多个连续变量  q1 q2=等级题目（李克特 1–4 分）  g h=真正的二分变量  g01 g2=新生成的编码列
@@ -130,10 +130,27 @@ ct$stars                                       # 带星号的矩阵：* p < .05�
 
 
 # ---- 10 统计检验力与样本量规划 ----
+# 10.1 单次检验力与样本量规划
 # pwr.r.test：r = 预期相关系数，n = 人数，sig.level = 显著性水平，power = 目标检验力，alternative = "two.sided" 双侧
 library(pwr)
 pwr.r.test(r = 0.3, n = 54, sig.level = 0.05, alternative = "two.sided")       # 给 n 求检验力
 pwr.r.test(r = 0.3, power = 0.80, sig.level = 0.05, alternative = "two.sided") # 给 power 求样本量（结果向上取整）
+
+# 10.2 检验力随样本量变化的曲线（标出达到 0.80 的最小样本量）
+library(ggplot2)
+n_seq <- 20:200                                        # n_seq：样本量取值范围（按题目改）
+power_val <- pwr.r.test(r = 0.3, n = n_seq, sig.level = 0.05, alternative = "two.sided")$power   # power_val：各样本量对应的检验力
+power_dat <- data.frame(n = n_seq, power = power_val)  # power_dat：画检验力曲线用的数据框
+n_80 <- power_dat$n[power_dat$power >= 0.80][1]        # n_80：第一次达到 0.80 的样本量
+p_80 <- power_dat$power[power_dat$n == n_80]           # p_80：n_80 对应的检验力
+ggplot(power_dat, aes(x = n, y = power)) +
+  geom_line(linewidth = 1) +
+  geom_hline(yintercept = 0.80, linetype = "dashed") + # 目标检验力参考线
+  annotate("point", x = n_80, y = p_80, size = 3.5) +
+  annotate("text", x = n_80, y = p_80 + 0.04, label = paste0("n = ", n_80)) +
+  scale_y_continuous(limits = c(0, 1), breaks = seq(0, 1, 0.1)) +
+  labs(x = "样本量", y = "统计检验力") +
+  theme_classic()
 
 
 # ---- 11 取出数值、报告顺序 ----

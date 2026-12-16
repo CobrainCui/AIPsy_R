@@ -15,7 +15,7 @@
 #     8.1 简单效应显著后的两两比较（条件于另一个因素）及 Cohen's d
 #     8.2 交互作用不显著、主效应显著时的两两比较
 #   9 平均数折线图：看交互作用
-#   10 统计检验力与样本量规划（pwrss 的 power.f.ancova）
+#   10 统计检验力、样本量规划与多效应量检验力曲线（pwrss 的 power.f.ancova）
 #   11 取出数值、报告顺序
 #   12 报告写法（填空模板）
 # 记号：dat=数据框  y=因变量（数值）  g h=两个组间因素（因子，g 有几个水平写几个）  id=被试编号
@@ -154,6 +154,7 @@ ggplot(emm, aes(x = h, y = emmean, color = g, group = g)) +
 
 
 # ---- 10 统计检验力与样本量规划（平衡设计）----
+# 10.1 单次检验力与样本量规划
 # power.f.ancova：factor.levels = c(g 的水平数, h 的水平数)；eta.squared 以 η²p 输入；alpha 显著性水平
 # target.effect：要检验的效应："A" 第一个因素（factor.levels 的第一个）的主效应，"B" 第二个因素的主效应，"A:B" 交互作用
 # 给 n.total（总人数）→ 求检验力；给 power（目标检验力）→ 求需要的总人数（输出里有 "<<" 的行是结果）
@@ -165,6 +166,24 @@ power.f.ancova(eta.squared = 0.14, factor.levels = c(2, 4), target.effect = "A:B
 power.f.ancova(eta.squared = 0.14, factor.levels = c(2, 4), target.effect = "A", power = 0.80, alpha = 0.05)      # 样本量规划：第一个因素的主效应
 # 总人数除以处理组合数 = 每个组合的人数，向上取整；两个主效应和交互作用各规划一次，取三个结果的最大值作为最小样本量
 # 各处理组合人数不相等（不平衡设计）要用更复杂的 power.f.ancova.keppel
+
+# 10.2 多效应量检验力随总样本量变化的对比曲线（按题目改 factor.levels、target.effect 和 eta.squared）
+library(tidyr)
+n_seq <- seq(30, 600, by = 10)                         # n_seq：总样本量取值范围（步长可改 1 或 10）
+p_dat <- data.frame(                                   # p_dat：不同 η²p 在各总样本量下的检验力（verbose = FALSE 不刷屏）
+  n = n_seq,
+  e1 = sapply(n_seq, function(k) power.f.ancova(eta.squared = 0.02, factor.levels = c(2, 3), target.effect = "A:B", n.total = k, alpha = 0.05, verbose = FALSE)$power),
+  e2 = sapply(n_seq, function(k) power.f.ancova(eta.squared = 0.06, factor.levels = c(2, 3), target.effect = "A:B", n.total = k, alpha = 0.05, verbose = FALSE)$power),
+  e3 = sapply(n_seq, function(k) power.f.ancova(eta.squared = 0.10, factor.levels = c(2, 3), target.effect = "A:B", n.total = k, alpha = 0.05, verbose = FALSE)$power)
+)
+p_long <- pivot_longer(p_dat, cols = c(e1, e2, e3), names_to = "eff", values_to = "power")   # p_long：转长格式画多条曲线
+p_long$eff <- factor(p_long$eff, levels = c("e1", "e2", "e3"), labels = c("0.02", "0.06", "0.10"))
+ggplot(p_long, aes(x = n, y = power, color = eff)) +
+  geom_line(linewidth = 1) +
+  geom_hline(yintercept = 0.80, linetype = "dashed") + # 目标检验力 0.80 参考线
+  scale_y_continuous(limits = c(0, 1), breaks = seq(0, 1, 0.1)) +
+  labs(x = "总样本量", y = "统计检验力", color = "η²p") +
+  theme_classic()
 
 
 # ---- 11 取出数值、报告顺序 ----
