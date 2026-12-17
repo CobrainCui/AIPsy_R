@@ -39,6 +39,13 @@ View(dat)       # 表格窗口（RStudio）
 table(dat$g)    # 分类变量各类别人数
 unique(dat$g)   # 有哪几个取值
 
+# 【输出怎么看（str(dat) 读入自检）】
+#   'data.frame': 120 obs. of 8 variables  → 共有 120 行（被试）、8 列（变量）
+#   $ 变量名 : int / num  → 数值型（可以直接做平均数、t 检验、回归）
+#   $ 变量名 : chr        → 字符型（文字；做分组分析前建议转成 factor）
+#   $ 变量名 : Factor w/ 3 levels ... → 因子型（带 3 个分组水平，引号里的顺序就是 levels 顺序）
+#   如果只有 1 列、或者列名全是乱码（如 X...），说明分隔符或编码不对，换 1.1 的 fileEncoding 重读！
+
 
 # ---- 2 缺失值 ----
 # 2.1 看缺失
