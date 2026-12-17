@@ -34,7 +34,7 @@ cor(dat$x, dat$y)                                  # 初步看皮尔逊相关 r 
 # lm(y ~ x, data = dat)：波浪线左为因变量 y，右为自变量 x
 fit <- lm(y ~ x, data = dat)                       # fit：一元线性回归模型对象（最小二乘法 OLS）
 s <- summary(fit)                                  # s：模型摘要对象（残差、系数表、R²、整体 F 检验）
-s
+print(s, digits = 6)                               # digits = 6 展开更多有效数字，方便按要求保留三位小数
 # Residuals：残差五数概括，初看分布是否对称
 # Coefficients：Estimate=a/b，SE=标准误
 #   t value=t 统计量，Pr(>|t|)=双侧 p 值
@@ -55,7 +55,7 @@ round(confint(fit, level = 0.99), 4)               # level = 置信水平（默�
 # 3.2 标准化回归系数 β 及 95% 置信区间（一元中 β = r）
 library(effectsize)
 std_b <- standardize_parameters(fit)               # std_b：标准化回归系数 β 及其 95% 置信区间
-std_b
+print(std_b, digits = 6)
 # 也可对 x 和 y 分别做 Z 标准化后再回归（截距必为 0）
 fit_z <- lm(scale(y) ~ scale(x), data = dat)       # fit_z：标准化变量的回归模型，斜率即 β
 coef(fit_z)
@@ -106,7 +106,7 @@ par(old_par)                                       # 恢复 1 行 1 列画布，
 # 图3 尺度-位置图：查方差齐性；红线近平、无喇叭形
 # 图4 残差-杠杆值图：查强影响异常值（平均杠杆 2/n）
 
-# 6.2 残差夏皮罗-威尔克正态性检验（见 07 号 3）
+# 6.2 残差夏皮罗-威尔克正态性检验（见 07 号 1.1）
 shapiro.test(residuals(fit))                       # p > α 无法拒绝残差正态性的虚无假设（结合 Q-Q 图判断）
 
 # 6.3 排查可疑个案与敏感性检验（图 4 标出高杠杆/大残差个案时）

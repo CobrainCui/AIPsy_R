@@ -3,15 +3,15 @@
 # ==============================================================
 # 目录
 #   1 读入与查看数据
-#   2 缺失值（看缺失、把 99 / 999 / 0 改成 NA、去掉 NA）
+#   2 缺失值（看缺失、分组缺失、把 99 / 999 / 0 改成 NA、去掉缺失）
 #   3 筛选行（filter、位置筛选、随机抽样）
-#   4 选择列、重命名
-#   5 排序
-#   6 合并数据框（纵向、横向、按标识符）
-#   7 长格式与宽格式互换
-#   8 数据类型转换
-#   9 管道操作符
-#   10 结果怎么展开显示、怎么导出
+#   4 长格式与宽格式互换
+#   5 结果怎么展开显示、保留小数与导出
+#   6 选择列、重命名
+#   7 排序
+#   8 合并数据框（纵向、横向、按标识符）
+#   9 数据类型转换
+#   10 管道操作符
 # 记号：dat=数据框  id=被试编号列  g=分组列  x=某个数值列  x1 x2 x3=宽格式里同一变量的三次测量  d1 d2 d3=另外的数据框  v=要一起处理的变量名向量  dat_a=按 g 筛选出的数据框  dat_r=改名用的副本  rn=行名转成的列  dat_long=转成长格式后的数据框  dat_wide=转回宽格式后的数据框  time=长格式里第几次测量这一列  y=长格式里的分数列  res=按 g 分组汇总出的结果表  新名字=改名后的列名
 # ==============================================================
 
@@ -47,6 +47,8 @@ colSums(is.na(dat))                     # 每个变量缺失个数
 data.frame(变量 = names(dat), 缺失人数 = colSums(is.na(dat)), row.names = NULL)   # 整理成表；row.names = NULL 不把行名写成一列
 mean(is.na(dat$x))                      # 某一列缺失比例
 sum(!is.na(dat$x))                      # 某一列有效人数
+sum(complete.cases(dat$x1, dat$x2))     # 两个变量成对完整的有效人数（相关、配对检验常用）
+tapply(is.na(dat$x), dat$g, sum)        # 按 g 分组看每组 x 的缺失人数
 
 # 2.2 把缺失编码改成 NA（题目会说明 99、999、0 等是缺失）
 dat$x[dat$x == 99] <- NA                # 一列
@@ -55,9 +57,10 @@ v <- c("x1", "x2", "x3")                # v：要一起处理的变量名向量�
 dat[v][dat[v] == 99 & !is.na(dat[v])] <- NA
 
 # 2.3 去掉缺失
-na.omit(dat)                            # 去掉任何一列有 NA 的行
-dat[complete.cases(dat), ]              # 同上
-dat[!is.na(dat$x), ]                    # 只看 x 这一列：x 有值的行
+na.omit(dat)                                      # 去掉任何一列有 NA 的行
+dat[complete.cases(dat), ]                        # 同上
+dat[complete.cases(dat[, c("x1", "x2", "x3")]), ] # 只看指定几列都完整才保留（重复测量等常考，老师推荐写法）
+dat[!is.na(dat$x), ]                              # 只看 x 这一列：x 有值的行
 # 算平均数等统计量时不删行，直接加 na.rm = TRUE：mean(dat$x, na.rm = TRUE)
 
 
@@ -105,8 +108,52 @@ sample_n(dat, 10)                       # 抽固定个数
 sample_frac(dat, 0.2)                   # 抽固定比例
 
 
-# ---- 4 选择列、重命名 ----
-# 4.1 提取列
+# ---- 4 长格式与宽格式互换 ----
+# 长格式（long format）：每个被试每次测量占一行。列：id、time（第几次）、y（分数）
+# 宽格式（wide format）：每个被试只占一行，每次测量各占一列。列：id、x1、x2、x3
+# 什么时候用哪种：
+#   独立样本 t 检验、完全随机方差分析、重复测量方差分析（aov_ez）、ggplot 画图 → 长格式
+#   配对样本 t 检验（t.test(x2, x1, paired = TRUE)）、算两次测量的差值、算相关 → 宽格式
+library(tidyr)
+# 4.1 宽 → 长（pivot_longer）
+dat_long <- pivot_longer(dat, cols = c(x1, x2, x3), names_to = "time", values_to = "y")   # dat_long：长格式数据框，每个被试每次测量占一行（id、time、y 三列）
+#   cols      要合并成一列的那几列（也可写 x1:x3；cols = !id 表示除 id 以外的所有列）
+#   names_to  新列名，原来的列名（x1 x2 x3）变成这一列里的取值
+#   values_to 新列名，原来各列里的数值放进这一列
+dat_long$time <- factor(dat_long$time)       # time 转成因子，方差分析、画图时需要
+
+# 管道写法
+dat_long <- dat %>% pivot_longer(cols = c(x1, x2, x3), names_to = "time", values_to = "y")
+
+# 4.2 长 → 宽（pivot_wider）
+dat_wide <- pivot_wider(dat_long, names_from = time, values_from = y)   # dat_wide：宽格式数据框，每个被试一行，每次测量一列
+#   names_from  这一列的取值变成新列名
+#   values_from 这一列的数值放进新列
+dat_wide <- pivot_wider(dat_long, names_from = time, values_from = y, names_prefix = "x")   # 新列名加前缀 x
+# 如果数据框里还有别的列（如 g）：
+#   它在同一个 id 内各行相同 → 会保留；不同 → 会拆成多行，先 select 掉不要的列
+
+
+# ---- 5 结果怎么展开显示、保留小数与导出 ----
+# 5.1 展开显示与保留更多小数（考试常要求报告三位小数，tibble 或默认打印常会截断）
+res <- dat %>% group_by(g) %>% summarise(平均数 = mean(x, na.rm = TRUE), 标准差 = sd(x, na.rm = TRUE))   # res：按 g 分组汇总出的结果表（各组平均数、标准差）
+# group_by(g)：按 g 分组
+# summarise(名字 = 函数)：每组算一个统计量
+print(res, n = Inf)                     # tibble 默认只显示前 10 行，n = Inf 全部显示
+print(res, width = Inf)                 # 列太多显示不全时
+as.data.frame(res)                      # 转成普通数据框（levene_test 等 tibble 结果转成它就会展开全部小数）
+print(as.data.frame(res), row.names = FALSE)   # 不显示行号
+print(as.data.frame(res), digits = 6)   # digits = 6 展开更多有效数字（summary(lm/aov)、anova、cor.test、emmeans 都通用）
+round(as.data.frame(res)[-1], 3)        # 数值列保留 3 位小数（[-1] 去掉第一列文字列）
+options(scipen = 999)                   # 不用科学计数法（如 1.94e-10 显示成小数）；恢复：options(scipen = 0)
+
+# 5.2 导出
+write.csv(dat, "文件名.csv", row.names = FALSE)                       # 不要行号
+write.csv(as.data.frame(res), "表1.csv", row.names = FALSE, fileEncoding = "GBK")   # Windows 下中文不乱码
+
+
+# ---- 6 选择列、重命名 ----
+# 6.1 提取列
 dat$x                                   # 一列，得到向量
 dat[["x"]]                              # 一列，得到向量
 dat[c("id", "x")]                       # 多列，得到数据框
@@ -117,7 +164,7 @@ select(dat, id, x)                      # select 函数
 select(dat, id:x)                       # 从 id 到 x 的连续列
 select(dat, -x)                         # 去掉 x
 
-# 4.2 重命名
+# 6.2 重命名
 dat_r <- dat                                     # dat_r：dat 的副本，只在副本上改名，原数据不变
 names(dat_r)[names(dat_r) == "x"] <- "新名字"    # 改一个变量名；新名字：改后的列名，按题目要求写
 names(dat_r) <- c("a1", "a2", "a3", "a4", "a5", "a6")   # 全部改（个数要和列数一样）；a1 到 a6 是六个新列名
@@ -127,7 +174,7 @@ dat_r$rn <- rownames(dat_r)                      # 把行名转成普通列（�
 dat_r <- rename(dat, 新名字 = x)                 # rename 函数：新名 = 旧名
 
 
-# ---- 5 排序 ----
+# ---- 7 排序 ----
 sort(dat$x)                             # 向量从小到大
 sort(dat$x, decreasing = TRUE)          # 从大到小
 order(dat$x)                            # 排序后各元素在原来的位置
@@ -140,49 +187,23 @@ arrange(dat, g, desc(x))                # 先按 g，再按 x 从大到小
 # 排名（rank）见 03 号文件
 
 
-# ---- 6 合并数据框 ----
-# 6.1 纵向合并（按行拼接，两个数据框列名要一样）
+# ---- 8 合并数据框 ----
+# 8.1 纵向合并（按行拼接，两个数据框列名要一样）
 rbind(d1, d2)
 bind_rows(d1, d2)
 
-# 6.2 横向合并（按列拼接，两个数据框行数要一样、顺序要对应）
+# 8.2 横向合并（按列拼接，两个数据框行数要一样、顺序要对应）
 cbind(d1, d3)
 bind_cols(d1, d3)
 
-# 6.3 按标识符合并（两个数据框都有 id 列，id 相同的行拼在一起）
+# 8.3 按标识符合并（两个数据框都有 id 列，id 相同的行拼在一起）
 merge(d1, d3, by = "id")                # 只保留两边都有的 id
 merge(d1, d3, by = "id", all = TRUE)    # 保留所有 id，没有的填 NA
 merge(d1, d3, by = "id", all.x = TRUE)  # 保留 d1 的全部 id
 left_join(d1, d3, by = "id")            # 同 all.x = TRUE
 
 
-# ---- 7 长格式与宽格式互换 ----
-# 长格式（long format）：每个被试每次测量占一行。列：id、time（第几次）、y（分数）
-# 宽格式（wide format）：每个被试只占一行，每次测量各占一列。列：id、x1、x2、x3
-# 什么时候用哪种：
-#   独立样本 t 检验、完全随机方差分析、重复测量方差分析（aov_ez）、ggplot 画图 → 长格式
-#   配对样本 t 检验（t.test(x2, x1, paired = TRUE)）、算两次测量的差值、算相关 → 宽格式
-library(tidyr)
-# 7.1 宽 → 长（pivot_longer）
-dat_long <- pivot_longer(dat, cols = c(x1, x2, x3), names_to = "time", values_to = "y")   # dat_long：长格式数据框，每个被试每次测量占一行（id、time、y 三列）
-#   cols      要合并成一列的那几列（也可写 x1:x3；cols = !id 表示除 id 以外的所有列）
-#   names_to  新列名，原来的列名（x1 x2 x3）变成这一列里的取值
-#   values_to 新列名，原来各列里的数值放进这一列
-dat_long$time <- factor(dat_long$time)       # time 转成因子，方差分析、画图时需要
-
-# 管道写法
-dat_long <- dat %>% pivot_longer(cols = c(x1, x2, x3), names_to = "time", values_to = "y")
-
-# 7.2 长 → 宽（pivot_wider）
-dat_wide <- pivot_wider(dat_long, names_from = time, values_from = y)   # dat_wide：宽格式数据框，每个被试一行，每次测量一列
-#   names_from  这一列的取值变成新列名
-#   values_from 这一列的数值放进新列
-dat_wide <- pivot_wider(dat_long, names_from = time, values_from = y, names_prefix = "x")   # 新列名加前缀 x
-# 如果数据框里还有别的列（如 g）：
-#   它在同一个 id 内各行相同 → 会保留；不同 → 会拆成多行，先 select 掉不要的列
-
-
-# ---- 8 数据类型转换 ----
+# ---- 9 数据类型转换 ----
 as.numeric(dat$x)                       # 字符型 → 数值型（读入时数字被当成文字时用）
 as.character(dat$x)                     # 数值型 → 字符型
 as.integer(dat$x)                       # 取整数
@@ -197,7 +218,7 @@ is.numeric(dat$x)                       # 是不是数值型
 is.factor(dat$g)                        # 是不是因子
 
 
-# ---- 9 管道操作符 ----
+# ---- 10 管道操作符 ----
 # %>% 把上一步的结果当作下一步的第一个参数，不用保存中间结果
 dat %>% head()                          # 等价于 head(dat)
 dat %>%
@@ -206,20 +227,3 @@ dat %>%
   mutate(x2 = x * 2) %>%                # 第三步：算新变量；这里的 x2 是由 x 乘 2 得到的新列
   arrange(desc(x2)) %>%                 # 第四步：排序
   head()                                # 第五步：看前 6 行
-
-
-# ---- 10 结果怎么展开显示、怎么导出 ----
-# 10.1 显示
-res <- dat %>% group_by(g) %>% summarise(平均数 = mean(x, na.rm = TRUE), 标准差 = sd(x, na.rm = TRUE))   # res：按 g 分组汇总出的结果表（各组平均数、标准差）
-# group_by(g)：按 g 分组
-# summarise(名字 = 函数)：每组算一个统计量
-print(res, n = Inf)                     # tibble 默认只显示前 10 行，n = Inf 全部显示
-print(res, width = Inf)                 # 列太多显示不全时
-as.data.frame(res)                      # 转成普通数据框（输出更简洁）
-print(as.data.frame(res), row.names = FALSE)   # 不显示行号
-round(as.data.frame(res)[-1], 3)        # 数值列保留 3 位小数（[-1] 去掉第一列文字列）
-options(scipen = 999)                   # 不用科学计数法（如 1.94e-10 显示成小数）；恢复：options(scipen = 0)
-
-# 10.2 导出
-write.csv(dat, "文件名.csv", row.names = FALSE)                       # 不要行号
-write.csv(as.data.frame(res), "表1.csv", row.names = FALSE, fileEncoding = "GBK")   # Windows 下中文不乱码

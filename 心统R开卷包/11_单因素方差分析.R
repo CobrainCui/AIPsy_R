@@ -42,6 +42,7 @@ aggregate(y ~ g, data = dat, FUN = function(v) c(有效人数 = length(v), 平�
 # 参数：第一个是数据框，第二个是公式
 library(rstatix)
 levene_test(dat, y ~ g)
+as.data.frame(levene_test(dat, y ~ g))                 # 转成普通数据框展开全部小数，方便按要求保留 3 位小数
 # 哈特莱（Hartley）最大 F 比率法：要求各组人数相等，对偏离正态敏感
 # library(vartest); hartley.test(y ~ g, data = dat)   # 需要 vartest 包
 
@@ -49,6 +50,7 @@ levene_test(dat, y ~ g)
 # ---- 4 方差分析 ----
 result <- aov(y ~ g, data = dat)                       # result：方差分析模型，summary() 看 F 和 p；aov(因变量 ~ 自变量, data = 数据框)
 summary(result)                                        # g 那一行是处理间，Residuals 是处理内；Df 自由度、Sum Sq 平方和、Mean Sq 均方、F value、Pr(>F) 即 p
+print(summary(result), digits = 6)                     # 默认打印会截断小数，要求保留三位小数时加 digits = 6
 # 取出数值
 summary(result)[[1]]                                   # 方差分析表（数据框）
 summary(result)[[1]][["F value"]][1]                   # F 值
@@ -59,10 +61,10 @@ summary(result)[[1]][["Pr(>F)"]][1]                    # p 值（太小显示成
 
 # ---- 5 效应量 ----
 library(effectsize)
-effectsize::eta_squared(result)                        # η²：小 ≈ 0.01、中 ≈ 0.06、大 ≈ 0.14
+print(effectsize::eta_squared(result, partial = FALSE), digits = 3)   # η²：小 ≈ 0.01、中 ≈ 0.06、大 ≈ 0.14（digits = 3 保留三位小数）
 # 【查冲突】eta_squared 被 rstatix 盖住
 # 写 effectsize::eta_squared()
-cohens_f(result)                                       # Cohen's f：小 0.10、中 0.25、大 0.40
+print(cohens_f(result, partial = FALSE), digits = 3)   # Cohen's f：小 0.10、中 0.25、大 0.40
 # 结果里的 CI 是对应效应量的 95% 置信区间
 
 
@@ -82,10 +84,12 @@ library(emmeans)
 em <- emmeans(result, pairwise ~ g)                    # em：边际平均数与两两比较结果，em$emmeans、em$contrasts 分别取；pairwise ~ 分组变量名，默认 Tukey（HSD）
 em$emmeans                                             # 各组边际平均数
 em$contrasts                                           # 两两比较
-emmeans(result, pairwise ~ g, adjust = "bonferroni")   # 邦弗伦尼
+em_bonf <- emmeans(result, pairwise ~ g, adjust = "bonferroni")   # 邦弗伦尼；em_bonf：校正后的边际平均数与两两比较
+print(summary(em_bonf$contrasts), digits = 6)          # 展开三位小数
 emmeans(result, pairwise ~ g, adjust = "scheffe")      # 雪费
 as.data.frame(em$contrasts)                            # 转成数据框，方便取数
-eff_size(em, sigma = sigma(result), edf = df.residual(result))   # 两两比较的 Cohen's d：sigma 是处理内均方的平方根，edf 是处理内自由度
+d_post <- eff_size(em_bonf$emmeans, sigma = sigma(result), edf = df.residual(result))   # 两两比较的 Cohen's d：sigma 是处理内均方的平方根，edf 是处理内自由度
+print(summary(d_post), digits = 6)                     # 展开三位小数
 
 
 # ---- 7 统计检验力与样本量规划 ----

@@ -28,8 +28,9 @@
 
 
 # ---- 2 宽格式 ↔ 长格式 ----
+dat_cc <- dat[complete.cases(dat[, c("x1", "x2", "x3")]), ]   # 重复测量要求各时间点都完整，先用 complete.cases 剔除任一时间点缺失的行（老师推荐写法）
 library(tidyr)
-dat_long <- pivot_longer(dat, cols = c(x1, x2, x3), names_to = "time", values_to = "y")   # dat_long：长格式数据框，每个被试每次测量一行（宽 → 长）
+dat_long <- pivot_longer(dat_cc, cols = c(x1, x2, x3), names_to = "time", values_to = "y")   # dat_long：长格式数据框，每个被试每次测量一行（宽 → 长）
 #   cols 要合并的列（也可写 x1:x3）；names_to 新列名，原来的列名变成它的取值；values_to 新列名，原来的数值放进这里
 dat_long$time <- factor(dat_long$time, levels = c("x1", "x2", "x3"), labels = c("1个月", "3个月", "6个月"))   # 因子，按测量先后排顺序，labels 是显示名
 dat_long$id <- factor(dat_long$id)                     # id 也要是因子（aov 的 Error 项需要）
@@ -64,8 +65,8 @@ summary(m)
 
 # 4.3 校正后的方差分析表
 anova(m)                                               # 默认 GG 校正：df 已校正，ges 是广义 η²
-anova(m, es = "pes")                                   # 效应量改成偏 η²（pes）；es = "ges" 是广义 η²
-anova(m, correction = "HF")                            # 换成 HF 校正；correction = "none" 不校正
+print(anova(m, correction = "GG", es = "pes"), digits = 6)   # GG 校正 + 偏 η²（pes）并展开小数（要求保留三位小数时推荐）
+anova(m, correction = "HF", es = "pes")                # 换成 HF 校正；correction = "none" 不校正
 nice(m)                                                # anova 的美化版本
 
 
@@ -84,7 +85,8 @@ cohens_f(m, partial = FALSE)                           # Cohen's f
 library(emmeans)
 em <- emmeans(m, pairwise ~ time)                      # em：各时间点的边际平均数与两两比较结果，em$contrasts 取比较表；直接用 aov_ez 的结果，默认 Tukey（HSD）
 em$contrasts
-emmeans(m, pairwise ~ time, adjust = "bonferroni")     # 邦弗伦尼；校正后的 p 直接和 α 比
+em_bonf <- emmeans(m, pairwise ~ time, adjust = "bonferroni")     # 邦弗伦尼；校正后的 p 直接和 α 比
+print(summary(em_bonf$contrasts), digits = 6)          # 展开三位小数
 as.data.frame(em$contrasts)
 # 球形假设不满足时：主效应报告 GG 校正后的 F，事后比较报告 emmeans 的两两比较结果，两者并列
 

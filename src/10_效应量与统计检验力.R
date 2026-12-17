@@ -19,7 +19,7 @@
 # ---- 1 数据格式 ----
 # 独立样本：长格式（y 一列、g 一列，公式写 y ~ g）
 # 配对样本：宽格式（x1、x2 两列，每行同一个人，写 effectsize::cohens_d(dat$x2, dat$x1, paired = TRUE)）
-# 转换办法见 02 号文件 7
+# 转换办法见 02 号文件 4
 
 
 # ---- 2 效应量 ----
@@ -101,6 +101,7 @@ ggplot(power_dat, aes(x = n, y = power)) +
   annotate("point", x = n_90, y = p_90, size = 3.5) +
   annotate("text", x = n_80, y = p_80 + 0.04, label = paste0("n = ", n_80)) +
   annotate("text", x = n_90, y = p_90 + 0.04, label = paste0("n = ", n_90)) +
+  scale_x_continuous(breaks = seq(5, 80, by = 5)) +                        # 题目若要求 5 到 120、每隔 5 标刻度，把 n_seq 改 5:120、这里改 seq(5, 120, by = 5)
   scale_y_continuous(limits = c(0, 1), breaks = seq(0, 1, 0.1)) +
   labs(x = "每组样本量", y = "统计检验力") +
   theme_classic()

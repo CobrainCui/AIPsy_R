@@ -26,7 +26,7 @@
 
 # ---- 1 数据格式 ----
 # 长格式（long format）：每个被试一行；一列因变量 y，一列因素 g，一列因素 h，再加一列被试编号 id
-# 如果每个处理组合各占一列（宽格式 wide format），先转成长格式，办法见 02 号文件 7
+# 如果每个处理组合各占一列（宽格式 wide format），先转成长格式，办法见 02 号文件 4
 # 数据里已经有表示被试的一列（如 id）就直接用；没有就按下面 2 加一列
 
 
@@ -57,6 +57,7 @@ aggregate(y ~ g + h, data = dat, FUN = mean)           # 各处理组合的平�
 # 莱文检验：要求所有处理组合的总体方差相等；g * h 表示两个因素完全交叉形成的所有处理组合
 library(rstatix)
 levene_test(dat, y ~ g * h)                            # p > α → 无法拒绝方差齐性的虚无假设，可以继续做方差分析
+as.data.frame(levene_test(dat, y ~ g * h))             # 转成普通数据框展开全部小数，方便保留 3 位小数
 
 
 # ---- 5 完全随机两因素方差分析 ----
@@ -68,9 +69,9 @@ summary(aov_result)                                    # g、h、g:h 三行分�
 # 5.2 aov_ez（afex 包，Type III 平方和，推荐）
 #     id = 被试编号列名；dv = 因变量列名；between = 组间因素的列名（两个因素用 c("g", "h")）；data = 长格式数据
 library(afex)
-afex_model <- aov_ez(id = "id", dv = "y", data = dat, between = c("g", "h"))   # afex_model：Type III 平方和的方差分析结果，summary() 看 F、p、ges
+afex_model <- aov_ez(id = "id", dv = "y", data = dat, between = c("g", "h"), type = 3)   # afex_model：Type III 平方和的方差分析结果，summary() 看 F、p、ges
 summary(afex_model)                                    # 输出里 ges 是广义 η²（课件的案例里与 η²p 数值相等）
-afex_model                                             # 直接打印也是方差分析表（num Df 分子自由度、den Df 分母自由度、MSE、F、ges、Pr(>F)）
+print(anova(afex_model, es = "pes"), digits = 6)       # 直接输出含偏 η²（pes）的方差分析表并展开小数（要求保留三位小数时推荐）
 
 # 5.3 两者的区别：平方和的分解方式不同
 #   aov 默认 Type I（顺序平方和）：先 g，再 h（在 g 之后），最后 g:h；后进入的效应会受前面效应平方和的影响
@@ -127,6 +128,9 @@ tests
 # 8.1 简单效应显著、该因素水平数大于 2 时，做两两比较：pairwise ~ 要比较的因素 | 被固定的因素
 em <- emmeans(afex_model, pairwise ~ h | g, adjust = "bonferroni")   # em：在 g 的每个水平内 h 各水平两两比较的结果，em$contrasts 取比较表；校正方法 "bonferroni" 邦弗伦尼，可换 "tukey" "scheffe"
 em
+# 若简单效应只在 g 的某一个水平上显著，可用 at = list(...) 只对该水平做事后两两比较（老师推荐写法）：
+em_focus <- emmeans(afex_model, pairwise ~ h | g, at = list(g = "男性"), adjust = "bonferroni")
+print(summary(em_focus$contrasts), digits = 6)         # 展开三位小数
 # 校正后的 p 直接和 α 比，不用再校正 α；校正是在每个 g 的水平内部分别做的（课件写法）
 eff_size(emmeans(afex_model, pairwise ~ h | g),        # 两两比较的 Cohen's d
          sigma = sigma(afex_model$lm),                 # sigma 是处理内均方的平方根
@@ -147,7 +151,7 @@ emm <- as.data.frame(emm)                              # 转成数据框（列�
 ggplot(emm, aes(x = h, y = emmean, color = g, group = g)) +
   geom_line(linewidth = 1) +                           # 连线
   geom_point(size = 2.5) +                             # 点
-  geom_errorbar(aes(ymin = emmean - SE, ymax = emmean + SE), width = 0.1) +   # 误差棒：平均数 ± 标准误
+  geom_errorbar(aes(ymin = emmean - SE, ymax = emmean + SE), width = 0.1) +   # 误差棒：平均数 ± 标准误（若题目要 95% CI，改用 ymin = lower.CL, ymax = upper.CL）
   labs(x = "h 的名称", y = "y 的估计边际平均数", color = "g 的名称") +        # color 是图例标题
   scale_y_continuous(limits = c(20, 50)) +             # 纵轴范围按数据改
   theme_classic()
