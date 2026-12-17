@@ -50,7 +50,7 @@ print(s, digits = 6)                               # digits = 6 展开更多有�
 #
 #     每一列是什么意思：
 #       Estimate   = 非标准化回归系数（第 1 行是截距 a，第 2 行是斜率 b）
-#       Std. Error = 系数的标准误 SE（不是标准差！）
+#       Std. Error = 系数的标准误 SE
 #       t value    = 检验该系数是否显著不为 0 的 t 值（= Estimate / Std. Error）
 #       Pr(>|t|)   = 双侧 p 值！（≤ 0.05 显著；看到 < 2e-16 或 1.2e-05 报告一律写 p < .001）
 #
@@ -302,7 +302,7 @@ ggplot(power_dat, aes(x = n, y = power)) +
 
 # 【输出怎么看（pwr.f2.test——最大易错点！）】
 #   u         = 分子自由度（一元线性回归固定 = 1）
-#   v         = 分母自由度（不是总人数！！总人数 n = v + u + 1 = v + 2！）
+#   v         = 分母自由度（总人数 n = v + u + 1 = v + 2）
 #               【极易踩坑】千万不要直接抄 v 当样本量！一定要跑 ceiling(pw_n$v + 1 + 1)！
 #   f2        = Cohen's f²（= R² / (1 - R²)）
 #   sig.level = α；power = 统计检验力

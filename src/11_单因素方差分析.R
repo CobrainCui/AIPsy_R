@@ -59,7 +59,7 @@ as.data.frame(levene_test(dat, y ~ g))                 # 外面套 as.data.frame
 #   输出一行四列的表格：
 #     df1       = 分子自由度（= 组数 k - 1）
 #     df2       = 分母自由度（= 总有效人数 N - 组数 k）
-#     statistic = 莱文检验的 F 值（不是 p 值！）
+#     statistic = 莱文检验的 F 值
 #     p         = 莱文检验的 p 值
 #
 #   怎么判断：
