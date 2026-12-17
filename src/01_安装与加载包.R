@@ -11,12 +11,28 @@
 # ==============================================================
 
 
-# ---- 1 安装 ----
-# 断网后装不了包，进考场前（还能联网时）先把这一行跑一次
-install.packages(c("tidyverse", "DescTools", "psych", "effectsize", "pwr",
-                   "rstatix", "emmeans", "afex", "pwrss", "Hmisc", "readxl", "haven",
-                   "polycor", "car"))
-# 教材/练习里偶尔用到的自带数据包（按题目需要再装，用 data("数据集名", package = "包名") 载入）：lme4、carData、ISLR2
+# ---- 1 安装（断网前一次装齐并自检）----
+# 考试断网后装不了包；进考场前（还能联网时）整段运行下面第 1 节即可
+options(repos = c(CRAN = "https://mirrors.tuna.tsinghua.edu.cn/CRAN/"))   # 国内清华镜像，不弹窗、下载快
+# 若清华镜像慢或报错，可换成中科大镜像：options(repos = c(CRAN = "https://mirrors.ustc.edu.cn/CRAN/"))
+
+pkgs <- c(
+  "tidyverse", "DescTools", "psych", "effectsize", "pwr",
+  "rstatix", "emmeans", "afex", "pwrss", "Hmisc",
+  "readxl", "haven", "polycor", "car", "vartest",
+  "lme4", "carData", "ISLR2", "pbkrtest", "multcomp"
+)
+# 只安装缺失或依赖不全的包（已装好的跳过，省时间）
+need <- pkgs[!sapply(pkgs, requireNamespace, quietly = TRUE)]
+if (length(need) > 0) install.packages(need)
+
+# 断网前自检：逐个验证包及其底层依赖都能正常加载（比 installed.packages() 更可靠）
+still_missing <- pkgs[!sapply(pkgs, requireNamespace, quietly = TRUE)]
+if (length(still_missing) == 0) {
+  cat("全部", length(pkgs), "个包已就绪，可以放心断网！\n")
+} else {
+  cat("以下包未装好，请联网重装：", paste(still_missing, collapse = ", "), "\n")
+}
 
 
 # ---- 2 加载 ----
@@ -33,6 +49,10 @@ library(readxl)
 library(haven)
 library(polycor)     # 14 号文件二列相关用
 library(car)         # 15 号文件 Durbin-Watson 残差独立性检验用
+# 以下包按需使用，不必默认 library()（避免额外函数名冲突，特别是 Hmisc 会盖住 dplyr::summarize）：
+# library(vartest)   # 11 号文件哈特莱方差齐性检验用
+# Hmisc / pbkrtest / multcomp 装好即可，供画图和方差分析后台调用
+# lme4 / carData / ISLR2 装好即可，用 data("数据集名", package = "包名") 按需载入
 
 
 # ---- 3 包与函数对照 ----
@@ -40,17 +60,20 @@ library(car)         # 15 号文件 Durbin-Watson 残差独立性检验用
 #             pivot_longer  pivot_wider  bind_rows  left_join  ggplot  geom_*
 # DescTools   ZTest（Z检验）  ScheffeTest（雪费检验）  Mode（众数）
 #             FisherZ（Fisher Z 变换）  KendallW（肯德尔和谐系数）
-# psych       describe（偏度、峰度、标准误）  fisherz（Fisher Z 变换）
+# psych       describe（偏度、峰度、标准误）  fisherz（Fisher Z 变换）  corr.test（相关矩阵）
 # effectsize  cohens_d  eta_squared  cohens_f  standardize_parameters（标准化回归系数）
 # pwr         pwr.t.test  pwr.t2n.test  pwr.anova.test  pwr.r.test  pwr.f2.test
 # rstatix     levene_test（莱文检验）
-# emmeans     emmeans  eff_size（事后检验、两两比较的效应量）
-# afex        aov_ez（重复测量方差分析）  nice  anova
+# emmeans     emmeans  eff_size  joint_tests（简单效应、事后检验、两两比较的效应量）
+# afex        aov_ez（重复测量/两因素方差分析）  nice  anova
 # pwrss       power.f.mixed.anova（重复测量检验力）  power.f.ancova（两因素方差分析检验力）
-# Hmisc       mean_cl_normal（画图时用，不用 library，装了就行）
+# Hmisc       mean_cl_normal（09 号文件置信区间误差棒后台调用，装好即可，不用 library）
 # readxl      read_excel        haven  read_sav
 # polycor     polyserial（二列相关）
-# car         durbinWatsonTest（残差独立性 Durbin-Watson 检验）
+# car         durbinWatsonTest（残差独立性 Durbin-Watson 检验）  leveneTest  vif
+# vartest     hartley.test（11 号文件哈特莱方差齐性检验）
+# pbkrtest / multcomp  afex 与 emmeans 计算自由度/多重比较的后台辅助包（装好即可）
+# lme4 / carData / ISLR2  教材与练习常用自带数据包（按题目用 data("数据集名", package = "包名") 载入）
 
 
 # ---- 4 同名函数冲突 ----
