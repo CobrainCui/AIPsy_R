@@ -32,9 +32,9 @@ dat$g <- factor(dat$g)                                 # 或带标签：factor(d
 
 # ---- 2 描述统计 ----
 table(dat$g)                                           # 各组人数
-aggregate(y ~ g, data = dat, FUN = mean)               # 各组平均数
-aggregate(y ~ g, data = dat, FUN = sd)                 # 各组标准差
-aggregate(y ~ g, data = dat, FUN = function(v) c(有效人数 = length(v), 平均数 = round(mean(v), 3), 标准差 = round(sd(v), 3)))   # 一次算三个
+aggregate(y ~ g, data = dat, FUN = function(v) round(mean(v), 3))   # 各组平均数，保留 3 位小数（不舍入直接写 FUN = mean）
+aggregate(y ~ g, data = dat, FUN = function(v) round(sd(v), 3))     # 各组标准差，保留 3 位小数（不舍入直接写 FUN = sd）
+aggregate(y ~ g, data = dat, FUN = function(v) c(有效人数 = length(v), 平均数 = round(mean(v), 3), 标准差 = round(sd(v), 3)))   # 一次算三个，保留 3 位小数
 
 
 # ---- 3 方差齐性检验 ----

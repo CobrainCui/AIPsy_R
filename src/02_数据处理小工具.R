@@ -136,14 +136,21 @@ dat_wide <- pivot_wider(dat_long, names_from = time, values_from = y, names_pref
 
 # ---- 5 结果怎么展开显示、保留小数与导出 ----
 # 5.1 展开显示与保留更多小数（考试常要求报告三位小数，tibble 或默认打印常会截断）
-res <- dat %>% group_by(g) %>% summarise(平均数 = mean(x, na.rm = TRUE), 标准差 = sd(x, na.rm = TRUE))   # res：按 g 分组汇总出的结果表（各组平均数、标准差）
-# group_by(g)：按 g 分组
-# summarise(名字 = 函数)：每组算一个统计量
+# 注意：dplyr::summarise() 返回 tibble，默认只显示 3 位有效数字（不是 3 位小数），所以里面写 round(, 3) 也会被藏小数！
+# 解决：管道末尾直接接 %>% as.data.frame()（最稳），或在脚本开头加 options(pillar.sigfig = 7)
+res <- dat %>%
+  group_by(g) %>%
+  summarise(平均数 = round(mean(x, na.rm = TRUE), 3),
+            标准差 = round(sd(x, na.rm = TRUE), 3),
+            .groups = "drop") %>%
+  as.data.frame()   # res：转成普通数据框后，round(, 3) 会完整显示三位小数
+# group_by(g)：按 g 分组；summarise(名字 = 函数)：每组算一个统计量
+options(pillar.sigfig = 7)              # 全局设置：让所有 tibble（summarise、levene_test 等）至少显示 7 位有效数字
 print(res, n = Inf)                     # tibble 默认只显示前 10 行，n = Inf 全部显示
 print(res, width = Inf)                 # 列太多显示不全时
 as.data.frame(res)                      # 转成普通数据框（levene_test 等 tibble 结果转成它就会展开全部小数）
 print(as.data.frame(res), row.names = FALSE)   # 不显示行号
-print(as.data.frame(res), digits = 6)   # digits = 6 展开更多有效数字（summary(lm/aov)、anova、cor.test、emmeans 都通用）
+print(as.data.frame(res), digits = 6)   # digits = 6 展开更多有效数字（summary(lm/aov)、anova、cor.test、emmeans 都通用；对 tibble 无效）
 round(as.data.frame(res)[-1], 3)        # 数值列保留 3 位小数（[-1] 去掉第一列文字列）
 options(scipen = 999)                   # 不用科学计数法（如 1.94e-10 显示成小数）；恢复：options(scipen = 0)
 

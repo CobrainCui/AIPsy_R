@@ -28,8 +28,9 @@ tapply(dat$y, dat$g, function(v) shapiro.test(v[!is.na(v)])$p.value)   # 各组�
 library(dplyr)
 dat %>% filter(!is.na(y)) %>% group_by(g) %>%
   summarise(有效人数 = n(),
-            W = shapiro.test(y)$statistic,
-            p = shapiro.test(y)$p.value, .groups = "drop")
+            W = round(shapiro.test(y)$statistic, 3),
+            p = shapiro.test(y)$p.value, .groups = "drop") %>%
+  as.data.frame()                                      # 转普通数据框展开全部小数（p 不做 round，避免极小 p 变成 0）
 #   .groups = "drop" 算完就取消分组
 
 # 1.3 Q-Q 图（分位数-分位数图）：点大致落在直线附近 → 接近正态；明显偏离直线 → 可能不是正态
@@ -71,7 +72,8 @@ dat %>% filter(!is.na(y), !is.na(g)) %>% group_by(g) %>%       # 每组的 Q1、
             下界 = Q1 - 1.5 * IQR,
             上界 = Q3 + 1.5 * IQR,
             极端值个数 = sum(y < 下界 | y > 上界),
-            .groups = "drop")
+            .groups = "drop") %>%
+  as.data.frame()                                              # 转普通数据框，完整显示各组上下界小数
 
 # 2.3 三个标准差准则：|Z| > 3 的值
 z <- as.vector(scale(dat$y))                           # Z 分数；z：每个值的 Z 分数（标准分数见 03 号文件 5）

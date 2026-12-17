@@ -27,8 +27,9 @@
 # 要求长格式：y 是数值，g 是两个水平的因子（不是因子先 dat$g <- factor(dat$g)，见 03 号文件）
 # 2.1 描述统计
 table(dat$g)                                           # 各组人数（有缺失时用 table(dat$g[!is.na(dat$y)]) 得到有效人数）
-aggregate(y ~ g, data = dat, FUN = mean)               # 各组平均数
-aggregate(y ~ g, data = dat, FUN = sd)                 # 各组标准差
+aggregate(y ~ g, data = dat, FUN = function(v) round(mean(v), 3))   # 各组平均数，保留 3 位小数（不舍入直接写 FUN = mean）
+aggregate(y ~ g, data = dat, FUN = function(v) round(sd(v), 3))     # 各组标准差，保留 3 位小数（不舍入直接写 FUN = sd）
+aggregate(y ~ g, data = dat, FUN = function(v) c(有效人数 = length(v), 平均数 = round(mean(v), 3), 标准差 = round(sd(v), 3)))   # 一次算三个，保留 3 位小数
 #   FUN = 对每组算什么（mean 平均数、sd 标准差）
 
 # 2.2 方差齐性检验：虚无假设"两总体方差相等"；p > α 不能拒绝，可以认为方差齐性

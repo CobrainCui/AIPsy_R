@@ -42,7 +42,8 @@ dat_wide <- pivot_wider(dat_long, names_from = time, values_from = y)           
 # 3.1 各时间点的平均数和标准差
 library(dplyr)
 dat_long %>% group_by(time) %>%
-  summarise(有效人数 = sum(!is.na(y)), 平均数 = round(mean(y, na.rm = TRUE), 3), 标准差 = round(sd(y, na.rm = TRUE), 3), .groups = "drop")
+  summarise(有效人数 = sum(!is.na(y)), 平均数 = round(mean(y, na.rm = TRUE), 3), 标准差 = round(sd(y, na.rm = TRUE), 3), .groups = "drop") %>%
+  as.data.frame()                                      # 转普通数据框，避免 tibble 按 3 位有效数字截断 round(, 3)
 # .groups = "drop"：算完不保留分组
 # 3.2 各时间点之间的相关（用宽格式；重复测量的观测之间不独立，相关通常较高）
 round(cor(dat[c("x1", "x2", "x3")], use = "complete.obs"), 3)   # use = "complete.obs"：只用成对完整的观测

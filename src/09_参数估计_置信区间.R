@@ -67,7 +67,8 @@ stats <- dat %>%   # stats：各组的汇总表，M 平均数、SD 标准差、N
   group_by(g) %>%
   summarise(M = mean(y), SD = sd(y), N = n(), SE = SD / sqrt(N),
             ci_lower = M - qt(0.975, df = N - 1) * SE,
-            ci_upper = M + qt(0.975, df = N - 1) * SE, .groups = "drop")
+            ci_upper = M + qt(0.975, df = N - 1) * SE, .groups = "drop") %>%
+  as.data.frame()                                      # 转普通数据框，查看 stats 时展开完整小数
 ggplot(stats, aes(x = g, y = M)) +
   geom_col(width = 0.6) +
   geom_errorbar(aes(ymin = ci_lower, ymax = ci_upper), width = 0.2) +

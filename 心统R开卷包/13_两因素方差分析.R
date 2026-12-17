@@ -44,13 +44,14 @@ library(dplyr)
 dat %>%
   group_by(g, h) %>%
   summarise(n = n(),                                   # 人数
-            mean_y = mean(y),                          # 平均数
-            sd_y = sd(y),                              # 标准差
-            .groups = "drop")
-# 边际平均数（只看一个因素时各水平的平均数）
-aggregate(y ~ g, data = dat, FUN = mean)
-aggregate(y ~ h, data = dat, FUN = mean)
-aggregate(y ~ g + h, data = dat, FUN = mean)           # 各处理组合的平均数
+            mean_y = round(mean(y), 3),                # 平均数（保留 3 位小数）
+            sd_y = round(sd(y), 3),                    # 标准差（保留 3 位小数）
+            .groups = "drop") %>%
+  as.data.frame()                                      # 转普通数据框，完整显示三位小数
+# 边际平均数（只看一个因素时各水平的平均数，保留 3 位小数；不舍入直接写 FUN = mean）
+aggregate(y ~ g, data = dat, FUN = function(v) round(mean(v), 3))
+aggregate(y ~ h, data = dat, FUN = function(v) round(mean(v), 3))
+aggregate(y ~ g + h, data = dat, FUN = function(v) c(有效人数 = length(v), 平均数 = round(mean(v), 3), 标准差 = round(sd(v), 3)))   # 各处理组合一次算三个，保留 3 位小数
 
 
 # ---- 4 方差齐性检验 ----

@@ -46,6 +46,7 @@ cumsum(prop.table(freq))                       # 累积相对频数
 
 # ---- 2 分组描述统计 ----
 # 2.1 group_by + summarise：可以自己给每个统计量起名，适合同时算多个
+# 提醒：summarise() 返回 tibble（默认只显示 3 位有效数字，会藏掉 round(, 3) 的小数），管道末尾统一接 %>% as.data.frame()
 library(tidyverse)
 dat %>%
   filter(!is.na(y)) %>%                               # 先去掉 y 缺失的行，n() 就是有效人数
@@ -53,7 +54,8 @@ dat %>%
   summarise(有效人数 = n(),
             平均数 = round(mean(y), 3),
             标准差 = round(sd(y), 3),
-            .groups = "drop")                         # .groups = "drop" 取消分组，不影响后面的操作
+            .groups = "drop") %>%                     # .groups = "drop" 取消分组，不影响后面的操作
+  as.data.frame()                                     # 转普通数据框，完整显示三位小数（也可开头设 options(pillar.sigfig = 7)）
 # group_by(g)：按 g 分组
 # summarise(名字 = 函数)：每组算一个统计量
 # n()：这一组的行数，即有效人数
@@ -61,33 +63,37 @@ dat %>%
 dat %>% group_by(g) %>%                               # 不去掉缺失：用 na.rm = TRUE，有效人数用 sum(!is.na())
   summarise(有效人数 = sum(!is.na(y)),
             缺失人数 = sum(is.na(y)),
-            平均数 = mean(y, na.rm = TRUE),
-            中位数 = median(y, na.rm = TRUE),
-            .groups = "drop")
+            平均数 = round(mean(y, na.rm = TRUE), 3),
+            中位数 = round(median(y, na.rm = TRUE), 3),
+            .groups = "drop") %>%
+  as.data.frame()
 
 dat %>% group_by(g, h) %>%                            # 两个分组变量
   summarise(有效人数 = sum(!is.na(y)),
-            平均数 = mean(y, na.rm = TRUE),
-            标准差 = sd(y, na.rm = TRUE),
-            .groups = "drop")
+            平均数 = round(mean(y, na.rm = TRUE), 3),
+            标准差 = round(sd(y, na.rm = TRUE), 3),
+            .groups = "drop") %>%
+  as.data.frame()
 
-dat %>% group_by(g) %>%                               # 几个变量一起算平均数
-  summarise(across(c(x1, x2, x3), ~ mean(.x, na.rm = TRUE)), .groups = "drop")   # .x：across 依次取到的每一列
+dat %>% group_by(g) %>%                               # 几个变量一起算平均数（保留 3 位小数）
+  summarise(across(c(x1, x2, x3), ~ round(mean(.x, na.rm = TRUE), 3)), .groups = "drop") %>%   # .x：across 依次取到的每一列
+  as.data.frame()
 
-# 结果是 tibble，默认只显示 10 行；用 as.data.frame(...) 转成普通数据框，或 print(..., n = Inf)
-res <- as.data.frame(dat %>% group_by(g) %>% summarise(平均数 = mean(y, na.rm = TRUE), .groups = "drop"))   # res：各组平均数的结果表（普通数据框），打印、导出都用它
+# 存成普通数据框方便打印和导出：
+res <- dat %>% group_by(g) %>% summarise(平均数 = round(mean(y, na.rm = TRUE), 3), .groups = "drop") %>% as.data.frame()   # res：各组平均数的结果表（普通数据框）
 res
 
-# 2.2 aggregate：aggregate(数值变量 ~ 分组变量, 数据框, FUN = 统计函数)
+# 2.2 aggregate：aggregate(数值变量 ~ 分组变量, 数据框, FUN = 统计函数)（本身就是普通数据框，不会被截断）
 # 左边 y 是要算的数值变量
 # 右边 g 是分组变量
-# data = 数据框  FUN = 统计函数
-aggregate(y ~ g, data = dat, FUN = mean)              # 各组平均数（有缺失的行自动去掉）
-aggregate(y ~ g, data = dat, FUN = sd)                # 各组标准差
-aggregate(y ~ g, data = dat, FUN = length)            # 各组有效人数
-aggregate(y ~ g + h, data = dat, FUN = mean)          # 两个分组变量
-aggregate(cbind(x1, x2) ~ g, data = dat, FUN = mean)  # 几个数值变量
-aggregate(y ~ g, data = dat, FUN = function(v) c(有效人数 = length(v), 平均数 = round(mean(v), 3), 标准差 = round(sd(v), 3)))   # 一次算多个统计量；v：这一组里 y 的数值
+# data = 数据框  FUN = 统计函数（不舍入直接写 FUN = mean / FUN = sd）
+aggregate(y ~ g, data = dat, FUN = function(v) round(mean(v), 3))              # 各组平均数，保留 3 位小数（有缺失的行自动去掉）
+aggregate(y ~ g, data = dat, FUN = function(v) round(sd(v), 3))                # 各组标准差，保留 3 位小数
+aggregate(y ~ g, data = dat, FUN = length)                                     # 各组有效人数
+aggregate(y ~ g + h, data = dat, FUN = function(v) round(mean(v), 3))          # 两个分组变量，保留 3 位小数
+aggregate(cbind(x1, x2) ~ g, data = dat, FUN = function(v) round(mean(v), 3))  # 几个数值变量，保留 3 位小数
+aggregate(y ~ g, data = dat, FUN = function(v) c(有效人数 = length(v), 平均数 = round(mean(v), 3), 标准差 = round(sd(v), 3)))       # 单分组一次算三个，保留 3 位小数；v：这一组里 y 的数值
+aggregate(y ~ g + h, data = dat, FUN = function(v) c(有效人数 = length(v), 平均数 = round(mean(v), 3), 标准差 = round(sd(v), 3)))   # 双分组一次算三个，保留 3 位小数
 
 
 # ---- 3 缺失与有效人数 ----
