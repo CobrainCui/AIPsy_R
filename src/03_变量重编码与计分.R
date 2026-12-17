@@ -18,9 +18,9 @@
 # factor(x, levels, labels, ordered)
 #   levels  原来变量里实际出现的取值
 #   labels  每个取值对应的新名字，顺序必须和 levels 一一对应
-dat$g <- factor(dat$g, levels = c(1, 2, 3, 4, 5),   # dat：数据框，这里把 g 这一列换成带标签的因子
+dat$g <- factor(dat$g, levels = c(1, 2, 3, 4, 5),   # dat：数据框，这里把 g 这一列换成带标签的因子（levels 写错会把对应值静默变成 NA）
                 labels = c("白人", "亚洲裔", "西印度群岛裔", "非洲裔", "其他"))
-table(dat$g)                            # 检查：各类别人数
+table(dat$g, useNA = "ifany")           # 检查：各类别人数及是否意外多出 NA
 levels(dat$g)                           # 水平名称
 nlevels(dat$g)                          # 水平个数
 is.factor(dat$g)                        # 是不是因子
@@ -77,7 +77,8 @@ dat$s4_r <- 6 - dat$s4   # s4_r：第 4 题反向计分后的新列
 # 4.2 量表分 = 各题平均（反向题用新变量）；rowMeans 逐行求平均，rowSums 逐行求总分
 dat$S <- rowMeans(dat[c("s1", "s2_r", "s3", "s4_r")], na.rm = TRUE)   # 缺失题目不参与平均；S：量表平均分
 dat$S1 <- rowMeans(dat[paste0("s", 1:4)], na.rm = TRUE)               # 题目名有规律时的写法；S1：题目名有规律时算出的量表平均分
-dat$S2 <- rowSums(dat[c("s1", "s2_r", "s3", "s4_r")], na.rm = TRUE)   # 总分；S2：量表总分
+dat$S2 <- rowSums(dat[c("s1", "s2_r", "s3", "s4_r")], na.rm = TRUE)   # 总分；注意：全题缺失的人会被 rowSums(..., na.rm = TRUE) 静默算成 0！
+dat$S2[rowSums(!is.na(dat[c("s1", "s2_r", "s3", "s4_r")])) == 0] <- NA   # 把全题都没答的人还原成 NA（也可直接套下面 4.3 的缺失规则）
 # 4.3 缺失规则（题目会规定；放在 4.2 算完之后）
 dat$S3 <- rowMeans(dat[c("s1", "s2_r", "s3", "s4_r")], na.rm = FALSE)             # 只要有缺失，量表分就是 NA；S3：有一题缺失就记 NA 的量表分
 dat$S[rowSums(is.na(dat[c("s1", "s2_r", "s3", "s4_r")])) > 1] <- NA               # 缺失超过 1 题 → NA；必须用向量化下标，不能写 if (sum(...) > 1)

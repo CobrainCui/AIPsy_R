@@ -27,7 +27,7 @@
 # 若有 95/99/999 等无效编码先剔除（见 02 号文件 3）
 dat <- dat[!is.na(dat$x) & !is.na(dat$y), ]        # dat：去掉自变量 x 或因变量 y 有缺失的行
 summary(dat[, c("x", "y")])                        # 描述性统计：最小值、四分位数、中位数、平均数、最大值
-cor(dat$x, dat$y)                                  # 初步看皮尔逊相关 r 的方向和强度（显著性检验见 14 号文件 2）
+cor(dat$x, dat$y, use = "complete.obs")            # 初步看皮尔逊相关 r 的方向和强度（加 use 防止遇到 NA 返回 NA；检验见 14 号文件 2）
 
 
 # ---- 2 建立一元线性回归模型与摘要解读 ----
@@ -120,6 +120,7 @@ summary(fit_sub)
 library(car)
 # 【查冲突】car 会盖住 dplyr::recode
 # 重编码写 dplyr::recode()（见 01、03）
+set.seed(123)                                      # durbinWatsonTest 的 p 值用随机自助抽样算，设种子避免每次跑 p 值轻微浮动
 dw <- durbinWatsonTest(fit)                        # dw：一阶自相关与 D-W 检验结果（H0：残差无一阶自相关）
 dw
 # D-W 取值 0–4，接近 2 表示残差无自相关

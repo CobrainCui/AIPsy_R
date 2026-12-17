@@ -23,18 +23,18 @@
 
 
 # ---- 2 效应量 ----
-# 2.1 Cohen's d（effectsize 包）
+# 2.1 Cohen's d（effectsize 包默认只打 2 位小数，要求三位小数时外面加 print(..., digits = 3)）
 library(effectsize)
-effectsize::cohens_d(dat$y, mu = 530)                       # 单样本：mu 是虚无假设的总体平均数
+print(effectsize::cohens_d(dat$y, mu = 530), digits = 3)                      # 单样本：mu 是虚无假设的总体平均数
 # 【查冲突】cohens_d 被 rstatix 盖住
 # 写 effectsize::cohens_d()
-effectsize::cohens_d(y ~ g, data = dat)                     # 独立样本：默认用合并标准差（假定方差齐性），d = 第一个水平 − 第二个水平
-effectsize::cohens_d(y ~ g, data = dat, pooled_sd = FALSE)  # 方差齐性不成立时：不合并标准差
-effectsize::cohens_d(y ~ g, data = dat, ci = 0.99)          # 换置信区间的水平（默认 0.95）
-effectsize::cohens_d(dat$x2, dat$x1, paired = TRUE)         # 配对样本：宽格式的两列
+print(effectsize::cohens_d(y ~ g, data = dat), digits = 3)                    # 独立样本：默认用合并标准差（假定方差齐性），d = 第一个水平 − 第二个水平
+print(effectsize::cohens_d(y ~ g, data = dat, pooled_sd = FALSE), digits = 3) # 方差齐性不成立时：不合并标准差
+print(effectsize::cohens_d(y ~ g, data = dat, ci = 0.99), digits = 3)         # 换置信区间的水平（默认 0.95）
+print(effectsize::cohens_d(dat$x2, dat$x1, paired = TRUE), digits = 3)        # 配对样本：宽格式的两列
 # 结果里的 Cohens_d 是效应量，CI_low、CI_high 是 d 的置信区间（不是平均数差的区间）
-res <- effectsize::cohens_d(y ~ g, data = dat)              # res：d 和它的置信区间，res$Cohens_d 取数值
-res$Cohens_d                                                # 取出数值；res$CI_low、res$CI_high
+res <- effectsize::cohens_d(y ~ g, data = dat)                                # res：d 和它的置信区间，res$Cohens_d 取数值
+res$Cohens_d                                                                  # 取出数值；res$CI_low、res$CI_high
 
 # 2.2 手算 d
 m1 <- 538.7; m2 <- 536.8; s1 <- 99.3; s2 <- 93.6; n1 <- 248; n2 <- 246   # 两组的平均数、标准差、人数，按题目给的数改

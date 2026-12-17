@@ -26,7 +26,7 @@ tapply(dat$y, dat$g, function(v) shapiro.test(v[!is.na(v)])$p.value)   # 各组�
 #   tapply(数值, 分组, 函数)：按 g 分组各算一次
 #   v = 函数里拿到的这一组的数值
 library(dplyr)
-dat %>% filter(!is.na(y)) %>% group_by(g) %>%
+dat %>% filter(!is.na(y), !is.na(g)) %>% group_by(g) %>%
   summarise(有效人数 = n(),
             W = round(shapiro.test(y)$statistic, 3),
             p = shapiro.test(y)$p.value, .groups = "drop") %>%
@@ -40,7 +40,7 @@ qqnorm(dat$y); qqline(dat$y)                           # 基础绘图的写法
 
 # 1.4 偏度（skewness）和峰度（kurtosis）
 library(psych)
-describe(dat$y)                                        # skew 偏度，kurtosis 峰度（正态分布的峰度为 0），se 标准误
+print(psych::describe(dat$y), digits = 3)              # skew 偏度，kurtosis 峰度（正态为 0），se 标准误；默认只打 2 位小数，加 digits = 3
 # 偏度 > 0 右偏（右侧尾巴长），< 0 左偏；峰度 > 0 比正态尖峭，< 0 比正态扁平
 # 一般偏度和峰度都在 -1 到 1 之间，认为与正态分布较接近
 

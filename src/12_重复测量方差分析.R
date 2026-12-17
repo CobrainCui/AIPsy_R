@@ -73,12 +73,12 @@ nice(m)                                                # anova 的美化版本
 
 # ---- 5 效应量 ----
 library(effectsize)
-effectsize::eta_squared(m)                             # 偏 η²（η²p，默认 partial = TRUE）
+print(effectsize::eta_squared(m), digits = 3)                 # 偏 η²（η²p，默认 partial = TRUE；effectsize 默认只打 2 位，加 digits = 3）
 # 【查冲突】eta_squared 被 rstatix 盖住
 # 写 effectsize::eta_squared()
-effectsize::eta_squared(m, partial = FALSE)            # 总的 η²（单因素重复测量里要 η² 必须写 partial = FALSE）
-cohens_f(m)                                            # 偏 Cohen's f
-cohens_f(m, partial = FALSE)                           # Cohen's f
+print(effectsize::eta_squared(m, partial = FALSE), digits = 3)   # 总的 η²（单因素重复测量里要 η² 必须写 partial = FALSE）
+print(cohens_f(m), digits = 3)                                # 偏 Cohen's f
+print(cohens_f(m, partial = FALSE), digits = 3)               # Cohen's f
 # 单因素重复测量里 η² 和广义 η²（ges）数值相等；效应量参考：η² 小 0.01、中 0.06、大 0.14
 
 
@@ -123,7 +123,7 @@ ss <- filter(sleepstudy, Days %in% c(0, 3, 6, 9))      # ss：只取其中几个
 ss$Days <- factor(ss$Days)
 m3 <- aov_ez(id = "Subject", dv = "Reaction", data = ss, within = "Days")   # m3：sleepstudy 数据的重复测量方差分析结果
 summary(m3)
-effectsize::eta_squared(m3)
+print(effectsize::eta_squared(m3), digits = 3)
 emmeans(m3, pairwise ~ Days, adjust = "bonferroni")
 
 

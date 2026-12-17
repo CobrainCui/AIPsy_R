@@ -90,8 +90,8 @@ filter(dat, !is.na(x))
 filter(dat, !is.na(x) & !is.na(g))
 
 # 3.2 不加载包的写法
-dat[dat$g == "a", ]                     # 逻辑向量筛选（逗号后面留空表示所有列）
-subset(dat, g == "a" & x > 10)          # subset 函数
+dat[!is.na(dat$g) & dat$g == "a", ]     # 逻辑向量筛选：必须加 !is.na(dat$g)，否则 g 为 NA 的行会变成全 NA 的幽灵行
+subset(dat, g == "a" & x > 10)          # subset 函数（会自动去掉条件为 NA 的行，比中括号更安全）
 which(dat$x >= 10)                      # 满足条件的行号
 
 # 3.3 按位置筛选
@@ -150,7 +150,7 @@ print(res, n = Inf)                     # tibble 默认只显示前 10 行，n =
 print(res, width = Inf)                 # 列太多显示不全时
 as.data.frame(res)                      # 转成普通数据框（levene_test 等 tibble 结果转成它就会展开全部小数）
 print(as.data.frame(res), row.names = FALSE)   # 不显示行号
-print(as.data.frame(res), digits = 6)   # digits = 6 展开更多有效数字（summary(lm/aov)、anova、cor.test、emmeans 都通用；对 tibble 无效）
+print(as.data.frame(res), digits = 6)   # digits = 6 展开更多有效数字（summary(lm/aov)、anova、emmeans 适用；对 tibble 无效；t.test/cor.test 默认已有 7 位，想展开写 digits = 8）
 round(as.data.frame(res)[-1], 3)        # 数值列保留 3 位小数（[-1] 去掉第一列文字列）
 options(scipen = 999)                   # 不用科学计数法（如 1.94e-10 显示成小数）；恢复：options(scipen = 0)
 

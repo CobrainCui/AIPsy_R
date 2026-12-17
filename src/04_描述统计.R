@@ -49,7 +49,7 @@ cumsum(prop.table(freq))                       # 累积相对频数
 # 提醒：summarise() 返回 tibble（默认只显示 3 位有效数字，会藏掉 round(, 3) 的小数），管道末尾统一接 %>% as.data.frame()
 library(tidyverse)
 dat %>%
-  filter(!is.na(y)) %>%                               # 先去掉 y 缺失的行，n() 就是有效人数
+  filter(!is.na(y), !is.na(g)) %>%                    # 同时去掉 y 和 g 缺失的行（避免多出一个 NA 组），n() 就是有效人数
   group_by(g) %>%
   summarise(有效人数 = n(),
             平均数 = round(mean(y), 3),
@@ -91,7 +91,7 @@ aggregate(y ~ g, data = dat, FUN = function(v) round(mean(v), 3))              #
 aggregate(y ~ g, data = dat, FUN = function(v) round(sd(v), 3))                # 各组标准差，保留 3 位小数
 aggregate(y ~ g, data = dat, FUN = length)                                     # 各组有效人数
 aggregate(y ~ g + h, data = dat, FUN = function(v) round(mean(v), 3))          # 两个分组变量，保留 3 位小数
-aggregate(cbind(x1, x2) ~ g, data = dat, FUN = function(v) round(mean(v), 3))  # 几个数值变量，保留 3 位小数
+aggregate(cbind(x1, x2) ~ g, data = dat, FUN = function(v) round(mean(v), 3))  # 几个数值变量（注意：任一列有 NA 会整行剔除；缺失位置不同时改用上面的 across）
 aggregate(y ~ g, data = dat, FUN = function(v) c(有效人数 = length(v), 平均数 = round(mean(v), 3), 标准差 = round(sd(v), 3)))       # 单分组一次算三个，保留 3 位小数；v：这一组里 y 的数值
 aggregate(y ~ g + h, data = dat, FUN = function(v) c(有效人数 = length(v), 平均数 = round(mean(v), 3), 标准差 = round(sd(v), 3)))   # 双分组一次算三个，保留 3 位小数
 
@@ -138,8 +138,8 @@ apply(dat[c("x1", "x2", "x3")], 1, function(v) mean(sort(v, decreasing = TRUE)[1
 # ---- 7 一次输出多个统计量 ----
 summary(dat$y)                                 # 最小值、第一四分位数、中位数、平均数、第三四分位数、最大值、NA 个数
 library(psych)
-describe(dat$y)                                # n、mean 平均数、sd 标准差、median、skew 偏度、kurtosis 峰度、se 标准误
-describe(dat[c("x1", "x2", "x3")])             # 几个变量一起
+print(psych::describe(dat$y), digits = 3)                     # 默认只打 2 位小数，加 digits = 3 保留三位小数；加 psych:: 防被 Hmisc 盖住
+print(psych::describe(dat[c("x1", "x2", "x3")]), digits = 3)  # 几个变量一起
 
 
 # ---- 8 相对位置 ----

@@ -63,7 +63,7 @@ t.test(dat$y, conf.level = 0.99)$conf.int
 library(tidyverse)
 # 4.1 各组平均数的条形图 + 95% 置信区间误差棒（手算区间）
 stats <- dat %>%   # stats：各组的汇总表，M 平均数、SD 标准差、N 人数、SE 标准误、ci_lower 与 ci_upper 区间上下限
-  filter(!is.na(y)) %>%
+  filter(!is.na(y), !is.na(g)) %>%
   group_by(g) %>%
   summarise(M = mean(y), SD = sd(y), N = n(), SE = SD / sqrt(N),
             ci_lower = M - qt(0.975, df = N - 1) * SE,

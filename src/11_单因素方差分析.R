@@ -41,8 +41,7 @@ aggregate(y ~ g, data = dat, FUN = function(v) c(有效人数 = length(v), 平�
 # 莱文（Levene）检验：不要求各组人数相等，对正态性不敏感（中位数中心化更稳健），推荐；p > α → 方差齐性
 # 参数：第一个是数据框，第二个是公式
 library(rstatix)
-levene_test(dat, y ~ g)
-as.data.frame(levene_test(dat, y ~ g))                 # 转成普通数据框展开全部小数，方便按要求保留 3 位小数
+as.data.frame(levene_test(dat, y ~ g))                 # 外面套 as.data.frame() 避免 tibble 截断小数，方便保留 3 位小数
 # 哈特莱（Hartley）最大 F 比率法：要求各组人数相等，对偏离正态敏感
 # library(vartest); hartley.test(y ~ g, data = dat)   # 需要 vartest 包
 

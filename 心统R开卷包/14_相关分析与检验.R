@@ -38,13 +38,13 @@ dat <- dat[!is.na(dat$x) & !is.na(dat$y) & !is.na(dat$g) & !is.na(dat$h), ]   # 
 # 适用条件：两个连续变量、线性关系、每个变量近似正态（正态性检验见 07 号文件）
 # 不满足条件时改用 3 的等级相关；一个变量是二分变量时看 4 或 8
 res <- cor.test(dat$x, dat$y, method = "pearson")   # res：相关检验结果（t、df、p、95% CI、r）
-print(res, digits = 6)                              # 看 t、df、p-value、95 percent confidence interval、cor（digits = 6 展开小数）
+print(res, digits = 8)                              # htest 默认 7 位（digits = 6 反而变短），写 digits = 8 展开更多小数
 res$estimate                                        # 皮尔逊相关系数 r
 res$parameter                                       # 自由度 df = 有效人数 - 2
 res$p.value                                         # p 值
 res$conf.int                                        # 总体相关系数的 95% 置信区间
-cor(dat$x, dat$y)                                   # 只算相关系数，不做检验
-cov(dat$x, dat$y)                                   # 协方差（r = 协方差 ÷ 两个标准差的乘积）
+cor(dat$x, dat$y, use = "complete.obs")             # 只算相关系数，不做检验（加 use 防止遇到 NA 直接返回 NA）
+cov(dat$x, dat$y, use = "complete.obs")             # 协方差（r = 协方差 ÷ 两个标准差的乘积）
 
 
 # ---- 3 斯皮尔曼等级相关 ----
@@ -53,7 +53,7 @@ cov(dat$x, dat$y)                                   # 协方差（r = 协方差 
 dat_clean <- dat[dat$q1 %in% c(1, 2, 3, 4) & dat$q2 %in% c(1, 2, 3, 4), ]   # dat_clean：只保留两题都有效作答的行
 sum(complete.cases(dat_clean$q1, dat_clean$q2))     # 成对有效人数 n（斯皮尔曼不输出自由度，有效人数要单独算）
 res_s <- cor.test(dat_clean$q1, dat_clean$q2, method = "spearman", exact = FALSE)   # res_s：斯皮尔曼相关结果
-print(res_s, digits = 6)                            # digits = 6 展开三位小数
+print(res_s, digits = 8)                            # htest 写 digits = 8 展开更多小数
 res_s$estimate    # 斯皮尔曼等级相关系数 r_s（输出里叫 rho）
 res_s$p.value     # p 值（并列分数多时用近似算法，所以写 exact = FALSE）
 
@@ -62,7 +62,7 @@ res_s$p.value     # p 值（并列分数多时用近似算法，所以写 exact 
 # 真正的二分变量（如性别、有无某特征）先编码成 0/1，再和连续变量算皮尔逊相关
 dat$g01 <- ifelse(dat$g == "甲", 1, 0)   # g01：把 g 编码成 0/1（谁是 1 按题目要求）
 res_pb <- cor.test(dat$g01, dat$y, method = "pearson")   # res_pb：点二列相关结果（r_pb）
-print(res_pb, digits = 6)
+print(res_pb, digits = 8)
 # 0/1 编码方式只影响 r_pb 的正负号，绝对值和显著性结论不变
 
 
@@ -72,7 +72,7 @@ mytable <- table(dat$g, dat$h)                        # mytable：2×2 列联表
 mytable
 round(prop.table(mytable, margin = 1) * 100, 1)       # 行百分比：辅助解释两类之间谁的比例更高
 chisq_result <- chisq.test(mytable, correct = FALSE)  # chisq_result：卡方检验结果（correct = FALSE 不做连续性校正）
-print(chisq_result, digits = 6)
+print(chisq_result, digits = 8)
 phi <- sqrt(chisq_result$statistic / sum(mytable))    # phi：Φ 系数 = sqrt(卡方 ÷ 总人数)
 phi
 # 【查冲突】phi 被 effectsize 盖住
@@ -131,7 +131,7 @@ p_b
 
 
 # ---- 9 相关矩阵（三个以上连续变量）----
-cor(dat[, c("x1", "x2", "x3")])               # 两两皮尔逊相关矩阵（只给 r，不给 p）
+round(cor(dat[, c("x1", "x2", "x3")], use = "pairwise.complete.obs"), 3)   # 两两皮尔逊相关矩阵（加 use 防 NA 污染整格，保留 3 位小数）
 library(psych)
 ct <- corr.test(dat[, c("x1", "x2", "x3")])   # ct：相关矩阵 + p 值 + 显著性星号
 ct$r                                           # 相关系数矩阵

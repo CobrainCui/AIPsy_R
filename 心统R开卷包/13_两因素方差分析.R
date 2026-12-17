@@ -42,8 +42,9 @@ if (!"id" %in% names(dat)) dat$id <- factor(1:nrow(dat))   # 数据里没有叫 
 table(dat$g, dat$h)                                    # 各处理组合的人数（各格人数相等 = 平衡设计）
 library(dplyr)
 dat %>%
+  filter(!is.na(y), !is.na(g), !is.na(h)) %>%          # 先去缺失，避免均值/标准差变 NA 或多出 NA 组
   group_by(g, h) %>%
-  summarise(n = n(),                                   # 人数
+  summarise(n = n(),                                   # 有效人数
             mean_y = round(mean(y), 3),                # 平均数（保留 3 位小数）
             sd_y = round(sd(y), 3),                    # 标准差（保留 3 位小数）
             .groups = "drop") %>%
@@ -57,8 +58,7 @@ aggregate(y ~ g + h, data = dat, FUN = function(v) c(有效人数 = length(v), �
 # ---- 4 方差齐性检验 ----
 # 莱文检验：要求所有处理组合的总体方差相等；g * h 表示两个因素完全交叉形成的所有处理组合
 library(rstatix)
-levene_test(dat, y ~ g * h)                            # p > α → 无法拒绝方差齐性的虚无假设，可以继续做方差分析
-as.data.frame(levene_test(dat, y ~ g * h))             # 转成普通数据框展开全部小数，方便保留 3 位小数
+as.data.frame(levene_test(dat, y ~ g * h))             # 外面套 as.data.frame() 避免 tibble 截断小数；p > α → 满足方差齐性
 
 
 # ---- 5 完全随机两因素方差分析 ----
@@ -102,13 +102,13 @@ qf(0.95, df1 = df_ab, df2 = df_w)                      # 交互作用的临界�
 
 # ---- 6 效应量 ----
 library(effectsize)
-effectsize::eta_squared(afex_model)                    # η²p（偏 η²，默认 partial = TRUE）：小 ≈ 0.01、中 ≈ 0.06、大 ≈ 0.14
+print(effectsize::eta_squared(afex_model), digits = 3)                 # η²p（偏 η²，默认 partial = TRUE；effectsize 默认只打 2 位，加 digits = 3）
 # 【查冲突】eta_squared 被 rstatix 盖住
 # 写 effectsize::eta_squared()
-effectsize::eta_squared(afex_model, partial = FALSE)   # η²
-cohens_f(afex_model)                                   # Cohen's f（偏）：小 0.10、中 0.25、大 0.40
-cohens_f(afex_model, partial = FALSE)                  # Cohen's f
-effectsize::eta_squared(aov_result)                    # aov 的结果同样可以用
+print(effectsize::eta_squared(afex_model, partial = FALSE), digits = 3) # η²
+print(cohens_f(afex_model), digits = 3)                                # Cohen's f（偏）：小 0.10、中 0.25、大 0.40
+print(cohens_f(afex_model, partial = FALSE), digits = 3)               # Cohen's f
+print(effectsize::eta_squared(aov_result), digits = 3)                 # aov 的结果同样可以用
 # 手算：η²p = F × df分子 / (F × df分子 + df分母)，如交互作用
 (F_ab * df_ab) / (F_ab * df_ab + df_w)
 
@@ -116,8 +116,8 @@ effectsize::eta_squared(aov_result)                    # aov 的结果同样可�
 # ---- 7 简单效应检验（交互作用显著之后）----
 # 简单效应：固定一个因素的某个水平，检验另一个因素的效应。一般只需要按研究目的做一个方向
 library(emmeans)
-joint_tests(afex_model, by = "g")                      # 在 g 的每个水平上，分别检验 h 的简单效应（by 填被"固定"的因素）
-joint_tests(afex_model, by = "h")                      # 反方向：在 h 的每个水平上，检验 g 的简单效应
+print(joint_tests(afex_model, by = "g"), digits = 6)   # 在 g 的每个水平上，分别检验 h 的简单效应（by 填被"固定"的因素；digits = 6 展开小数）
+print(joint_tests(afex_model, by = "h"), digits = 6)   # 反方向：在 h 的每个水平上，检验 g 的简单效应
 # 输出：model term 是被检验的因素，df1 df2 自由度，F.ratio 是 F 值，p.value 是 p；误差项用整个模型的处理内均方
 # 简单效应的效应量 η²p：F × df1 / (F × df1 + df2)，F、df1、df2 取自上面的输出
 tests <- as.data.frame(joint_tests(afex_model, by = "g"))   # tests：简单效应检验结果（数据框），用 tests$F.ratio、tests$df1、tests$df2 取数
@@ -133,9 +133,10 @@ em
 em_focus <- emmeans(afex_model, pairwise ~ h | g, at = list(g = "男性"), adjust = "bonferroni")
 print(summary(em_focus$contrasts), digits = 6)         # 展开三位小数
 # 校正后的 p 直接和 α 比，不用再校正 α；校正是在每个 g 的水平内部分别做的（课件写法）
-eff_size(emmeans(afex_model, pairwise ~ h | g),        # 两两比较的 Cohen's d
-         sigma = sigma(afex_model$lm),                 # sigma 是处理内均方的平方根
-         edf = df.residual(afex_model$lm))             # edf 是处理内自由度
+d_em <- eff_size(emmeans(afex_model, pairwise ~ h | g),   # 两两比较的 Cohen's d
+                 sigma = sigma(afex_model$lm),            # sigma 是处理内均方的平方根
+                 edf = df.residual(afex_model$lm))        # edf 是处理内自由度
+print(summary(d_em), digits = 6)                          # 展开三位小数
 # 反方向（g 只有两个水平，不需要事后）：emmeans(afex_model, pairwise ~ g | h)
 
 # 8.2 交互作用不显著、某个因素的主效应显著且水平数大于 2 时，才对主效应做事后
